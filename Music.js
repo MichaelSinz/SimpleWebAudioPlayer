@@ -234,6 +234,22 @@ function setupMediaSession() {
 }
 
 /**
+ * Set the cover art image source, revoking any previous blob URL to free memory
+ * @param newSrc - the new cover art image URL to set (string or URL blob)
+ */
+function setCoverArt(newSrc) {
+	if (!CoverArt) return;
+
+	const oldSrc = CoverArt.src;
+	if (oldSrc && oldSrc.startsWith('blob:') && oldSrc !== newSrc) {
+		URL.revokeObjectURL(oldSrc);
+	}
+
+	CoverArt.src = newSrc;
+}
+
+
+/**
  * Main initialization function - sets up event handlers and loads initial content
  * Called from the onload event in the HTML
  *
@@ -1267,7 +1283,7 @@ function DisplayTrackInfo(track, trackPath) {
 		}
 
 		if (CoverArt) {
-			CoverArt.src = 'Record.png';  // Default image
+			setCoverArt('Record.png');  // Default image
 		}
 
 		if (BackCoverArt) {
@@ -1293,17 +1309,17 @@ function DisplayTrackInfo(track, trackPath) {
 					// Load front cover
 					if (CoverArt) {
 						try {
-							CoverArt.src = EncodePath(joinPath(path.substring(1), 'Cover.jpg'));
+							setCoverArt(EncodePath(joinPath(path.substring(1), 'Cover.jpg')));
 						} catch (error) {
 							console.error(`Error setting cover art: ${error.message}`);
-							CoverArt.src = 'Record.png';  // Default fallback
+							setCoverArt('Record.png');  // Default fallback
 						}
 					}
 
 					// If folder has back cover art (Cover=2)
 					if (treePart['Cover'] == 2 && BackCoverArt) {
 						try {
-							BackCoverArt.src = EncodePath(joinPath(path.substring(1), 'Back.jpg'));
+							setCoverArt(EncodePath(joinPath(path.substring(1), 'Back.jpg')));
 							BackCoverArt.style.display = 'inline-block';
 							BackCoverArt.onclick = CoverArt ? CoverArt.onclick : null;
 						} catch (error) {
@@ -1339,7 +1355,7 @@ function DisplayTrackInfo(track, trackPath) {
 			if (tags.coverData) {
 				// Only if we don't already have cover art
 				if (CoverArt && CoverArt.src.endsWith('Record.png')) {
-					CoverArt.src = URL.createObjectURL(new Blob([tags.coverData]));;
+					setCoverArt(URL.createObjectURL(new Blob([tags.coverData])));
 				}
 			}
 			UpdateMediaMetadata(track, trackTags);
