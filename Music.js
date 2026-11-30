@@ -192,12 +192,8 @@ function setupPlayerEvents() {
 	});
 
 	// Play/Pause buttons
-	attachEvent(PlayButton, 'click', () => {
-		if (CurrentTrack) CurrentTrack.play();
-	});
-	attachEvent(PauseButton, 'click', () => {
-		if (CurrentTrack) CurrentTrack.pause();
-	});
+	attachEvent(PlayButton, 'click', Play);
+	attachEvent(PauseButton, 'click', Pause);
 
 	// Progress slider and knob events - supports both mouse and touch interfaces
 	attachEvent(ProgressSliderBG, 'mousedown', ProgressSliderClick);
@@ -215,6 +211,29 @@ function setupPlayerEvents() {
 }
 
 /**
+ * Sets up native media controls when supported by the browser
+ * Uses the same handlers as the on-screen player controls
+ */
+function setupMediaSession() {
+	if (!('mediaSession' in navigator)) return;
+
+	const handlers = {
+		play: Play,
+		pause: Pause,
+		nexttrack: FastForward,
+		previoustrack: Rewind
+	};
+	for (const [action, handler] of Object.entries(handlers)) {
+		try {
+			navigator.mediaSession.setActionHandler(action, handler);
+		} catch (error) {
+			if (error.name !== 'NotSupportedError') throw error;
+			console.warn(`Media Session action not supported: ${action}`);
+		}
+	}
+}
+
+/**
  * Main initialization function - sets up event handlers and loads initial content
  * Called from the onload event in the HTML
  *
@@ -227,6 +246,7 @@ function setupPlayerEvents() {
 function Start() {
 	// Setup all event handlers for player controls
 	setupPlayerEvents();
+	setupMediaSession();
 
 	// Restore previous playback position if available
 	if (MusicStorage.lastPos) {
@@ -406,6 +426,10 @@ function KnobGrab(e) {
  * Updates progress slider, play/pause buttons, and track styling based on playback state
  */
 function TimeUpdate() {
+	if ('mediaSession' in navigator) {
+		navigator.mediaSession.playbackState = CurrentTrack ? (CurrentTrack.paused ? 'paused' : 'playing') : 'none';
+	}
+
 	if (CurrentTrack) {
 		const currentTime = CurrentTrack.currentTime;
 		const totalDuration = CurrentTrack.duration;
@@ -1157,6 +1181,38 @@ function PreLoadNext() {
 //==============================================================================
 
 /**
+ * Updates native track information when Media Session metadata is supported
+ * Uses the same track title, ID3 tags, and cover art as the player display
+ *
+ * @param {Object} track - The track object
+ * @param {Object} [tags] - The ID3 tags loaded for the track
+ */
+function UpdateMediaMetadata(track, tags = {}) {
+	if (!('mediaSession' in navigator) || typeof MediaMetadata === 'undefined') return;
+
+	try {
+		navigator.mediaSession.metadata = new MediaMetadata({
+			title: tags.title || track.textContent || formatFileName(track.path),
+			artist: tags.artist || '',
+			album: tags.album || '',
+			artwork: CoverArt ? [{ src: CoverArt.src }] : []
+		});
+	} catch (error) {
+		console.error(`Error updating Media Session metadata: ${error.message}`);
+	}
+}
+
+/**
+ * Clears native track information and playback state when playback ends
+ */
+function ResetMediaSession() {
+	if (!('mediaSession' in navigator)) return;
+
+	navigator.mediaSession.metadata = null;
+	navigator.mediaSession.playbackState = 'none';
+}
+
+/**
  * Displays information about the current track
  * Updates track title, album info, and cover art
  * With enhanced error handling for better resilience
@@ -1174,6 +1230,10 @@ function DisplayTrackInfo(track, trackPath) {
 		console.error("DisplayTrackInfo called with null trackPath");
 		return;
 	}
+
+	const myTrack = CurrentTrack;
+	if (!myTrack || myTrack.src !== trackPath) return;
+	let trackTags = {};
 
 	try {
 		// Display the track name and make it clickable to navigate to its directory
@@ -1214,11 +1274,13 @@ function DisplayTrackInfo(track, trackPath) {
 			BackCoverArt.src = 'Record.png';  // Default image
 		}
 
+		UpdateMediaMetadata(track);
+
 		// Try to find cover art in the folder structure
 		try {
 			LoadDirPart2(function (path, treePart) {
 				// If track changed while loading, abort
-				if (!CurrentTrack || CurrentTrack.src != trackPath) return;
+				if (CurrentTrack !== myTrack) return;
 
 				// Check if treePart is valid
 				if (!treePart) {
@@ -1250,14 +1312,16 @@ function DisplayTrackInfo(track, trackPath) {
 						}
 					}
 				}
+				UpdateMediaMetadata(track, trackTags);
 			}, TrackPathToPath(track.path));
 		} catch (error) {
 			console.error(`Error in folder cover art lookup: ${error.message}`);
 		}
 
 		// Load ID3 tags from the audio file
-		LoadID3Tags(CurrentTrack).then(tags => {
-			if (!CurrentTrack || CurrentTrack.src != trackPath) return;
+		LoadID3Tags(myTrack).then(tags => {
+			if (CurrentTrack !== myTrack) return;
+			trackTags = tags;
 
 			if (tags.album) {
 				SetText('Album', tags.album);
@@ -1278,6 +1342,7 @@ function DisplayTrackInfo(track, trackPath) {
 					CoverArt.src = URL.createObjectURL(new Blob([tags.coverData]));;
 				}
 			}
+			UpdateMediaMetadata(track, trackTags);
 		}).catch(err => console.error(err));
 	} catch (error) {
 		console.error(`Unhandled error in DisplayTrackInfo: ${error.message}`);
@@ -1485,7 +1550,9 @@ function PlayNext() {
 
 				// Preload the next track and display current track info
 				setTimeout(PreLoadNext, 1);
-				setTimeout(() => {DisplayTrackInfo(track, myTrack.src);}, 1)
+				setTimeout(() => {
+					if (CurrentTrack === myTrack) DisplayTrackInfo(track, myTrack.src);
+				}, 1);
 				setTimeout(TimeUpdate, 1);
 			}, 1);
 		} catch (error) {
@@ -1517,6 +1584,7 @@ function PlayNext() {
  * Extracted as a separate function for reuse
  */
 function resetPlayerUI() {
+	ResetMediaSession();
 	ProgressSliderBG.style.backgroundImage = 'none';
 	hideElement(PlayerDisplay);
 	hideElement(CoverArt);
@@ -1616,6 +1684,7 @@ function EndPlay() {
 
 	// Clear current track and reset UI
 	CurrentTrack = null;
+	ResetMediaSession();
 	ProgressDiv.style.width = '0%';
 	document.title = OriginalTitle;
 
@@ -1624,6 +1693,27 @@ function EndPlay() {
 
 	// Start playing the next track
 	PlayNext();
+}
+
+/**
+ * Resumes playback of the current track
+ * Acts as the handler for the play button and native play action
+ */
+function Play() {
+	if (CurrentTrack) {
+		const playPromise = CurrentTrack.play();
+		if (playPromise !== undefined) {
+			playPromise.catch(error => console.error(`Play failed: ${error.message}`));
+		}
+	}
+}
+
+/**
+ * Pauses playback of the current track
+ * Acts as the handler for the pause button and native pause action
+ */
+function Pause() {
+	if (CurrentTrack) CurrentTrack.pause();
 }
 
 /**
