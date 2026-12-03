@@ -1319,7 +1319,7 @@ function DisplayTrackInfo(track, trackPath) {
 					// If folder has back cover art (Cover=2)
 					if (treePart['Cover'] == 2 && BackCoverArt) {
 						try {
-							setCoverArt(EncodePath(joinPath(path.substring(1), 'Back.jpg')));
+							BackCoverArt.src = EncodePath(joinPath(path.substring(1), 'Back.jpg'));
 							BackCoverArt.style.display = 'inline-block';
 							BackCoverArt.onclick = CoverArt ? CoverArt.onclick : null;
 						} catch (error) {
@@ -1762,7 +1762,7 @@ function ClearPlaylist() {
 	PlaylistCell.style.display = 'none';
 
 	// Clear the stored playlist
-	MusicStorage.playing = [];
+	MusicStorage.playing = '';
 
 	// Stop playback
 	EndPlay();
@@ -1983,7 +1983,7 @@ function ReadID3Tags(version, revision, id3Buffer) {
 				offset += 3;
 				break;
 			case 3: // ID3v2.3
-				frameSize = (id3Bytes[offset] << 24) | (id3Bytes[offset + 1] << 16) | (id3Bytes[offset + 2] << 8) | id3Bytes[offset + 3];
+				frameSize = ((id3Bytes[offset] << 24) | (id3Bytes[offset + 1] << 16) | (id3Bytes[offset + 2] << 8) | id3Bytes[offset + 3]) >>> 0;
 				offset += 4;
 				break;
 			case 4: // ID3v2.4
