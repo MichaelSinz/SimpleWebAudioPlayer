@@ -17,7 +17,7 @@
  * @return The u8 with the color bits shifted to the correct location for 2-bpp
  */
 static inline uint8_t draw_bits(uint8_t color, unsigned int x) {
-    return (color & 3) << (2 * (x & 3));
+    return (color & 3) << (2 * (3 - (x & 3)));
 }
 
 /**
