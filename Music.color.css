@@ -99,17 +99,20 @@
 	}
 
 	#CoverArt,
+	#BackCoverArt,
 	#PlaylistContainer {
 		background: #F8F8FD;
 	}
 
 	#CoverArt,
+	#BackCoverArt,
 	#PlaylistContainer,
 	#Player {
 		box-shadow: 2px 2px 10px rgba(0, 0, 0, 0.5);
 	}
 
 	#CoverArt:hover,
+	#BackCoverArt:hover,
 	#PlaylistContainer:hover,
 	#Player:hover {
 		box-shadow: 2px 2px 10px rgba(0, 0, 0, 0.8);
@@ -233,17 +236,20 @@
 	}
 
 	#CoverArt,
+	#BackCoverArt,
 	#PlaylistContainer {
 		background: #070702;
 	}
 
 	#CoverArt,
+	#BackCoverArt,
 	#PlaylistContainer,
 	#Player {
 		box-shadow: 2px 2px 10px rgba(255, 255, 255, 0.5);
 	}
 
 	#CoverArt:hover,
+	#BackCoverArt:hover,
 	#PlaylistContainer:hover,
 	#Player:hover {
 		box-shadow: 2px 2px 10px rgba(255, 255, 255, 0.8);

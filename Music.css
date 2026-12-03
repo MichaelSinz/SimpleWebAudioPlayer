@@ -135,11 +135,11 @@ td {
 	border-radius: 50% !important;
 	animation: PlayingRotation linear 3s infinite;
 	transition: 1s;
-	opacity: 80%;
+	opacity: 0.8;
 }
 
 .Paused img {
-	opacity: 50%;
+	opacity: 0.5;
 	transition: 1s;
 }
 
@@ -451,16 +451,16 @@ td {
 	padding: 0;
 	height: 100%;
 	cursor: pointer;
-	opacity: 65%;
+	opacity: 0.65;
 	transition: 0.3s;
 }
 
 .PlayerButton:hover {
-	opacity: 100%;
+	opacity: 1;
 }
 
 .PlayerButton:active {
-	opacity: 90%;
+	opacity: 0.9;
 	background-color: yellow;
 }
 
