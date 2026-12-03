@@ -77,7 +77,7 @@ pub struct WaveImage {
 ///
 /// The u8 with the color bits shifted to the correct location for 2-bpp
 fn draw_bits(color: u8, x: u32) -> u8 {
-    (color & 3) << (2 * (x & 3))
+    (color & 3) << (2 * (3 - (x & 3)))
 }
 
 impl WaveImage {

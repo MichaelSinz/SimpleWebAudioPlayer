@@ -27,7 +27,7 @@ mod tests {
 
             // Calculate the byte offset and bit position
             let byte_offset = x >> 2; // x / 4
-            let bit_position = 2 * (x & 3); // 2 * (x % 4)
+            let bit_position = 2 * (3 - (x & 3)); // 2 * (3 - (x % 4))
             let idx = (byte_offset + y * self.line_width) as usize;
 
             // Extract the 2-bit value from the byte
